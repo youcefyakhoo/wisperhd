@@ -23,6 +23,12 @@ Si `yt-dlp` falla con `403`/`429` ("Too Many Requests", "PO Token"), YouTube est
 Exportá las cookies de una sesión logueada (extensión tipo "Get cookies.txt LOCALLY") y cargalas en Render
 como variable de entorno `YT_COOKIES` con el contenido completo del `cookies.txt`.
 
+## Runtime de JavaScript
+
+yt-dlp necesita un runtime JS (deno o node) para los desafíos de YouTube. El servicio detecta `deno`/`node`
+en el PATH y, si no hay, descarga deno a `/tmp` al primer uso (solo Linux). Los argumentos del extractor
+se pueden forzar con `YT_EXTRACTOR_ARGS`, p. ej. `youtube:player_client=tv`.
+
 ## Deploy en Render
 
 El Blueprint (`render.yaml`) usa el runtime nativo **Python 3** y declara explícitamente:

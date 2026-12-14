@@ -19,6 +19,8 @@ MAX_AUDIO_MB = int(os.environ.get("MAX_AUDIO_MB", "100"))
 # Contenido de un cookies.txt (formato Netscape) o ruta a un archivo de cookies.
 # YouTube suele bloquear IPs de datacenter: con cookies de una sesión logueada funciona.
 YT_COOKIES = os.environ.get("YT_COOKIES", "")
+# Argumentos extra para el extractor de yt-dlp, p. ej. "youtube:player_client=tv".
+YT_EXTRACTOR_ARGS = os.environ.get("YT_EXTRACTOR_ARGS", "")
 # Duración de cada trozo de audio. Videos largos se parten para no transcribir
 # todo de una sola vez (memoria y tiempos del plan Free).
 CHUNK_SECONDS = int(os.environ.get("CHUNK_SECONDS", "600"))
@@ -114,12 +116,52 @@ def cookies_file(outdir: Path):
     return str(path)
 
 
+def ensure_deno():
+    """Descarga el binario de deno a /tmp si no hay runtime JS disponible (solo Linux)."""
+    import sys
+    import urllib.request
+    import zipfile
+
+    if not sys.platform.startswith("linux"):
+        return None
+    target = Path(tempfile.gettempdir()) / "deno"
+    if target.exists():
+        return str(target)
+    url = (
+        "https://github.com/denoland/deno/releases/latest/download/"
+        "deno-x86_64-unknown-linux-gnu.zip"
+    )
+    zip_path = target.with_suffix(".zip")
+    try:
+        urllib.request.urlretrieve(url, zip_path)
+        with zipfile.ZipFile(zip_path) as z:
+            z.extract("deno", path=target.parent)
+        target.chmod(0o755)
+        return str(target)
+    except Exception:
+        return None
+
+
+def js_runtime_args() -> list:
+    """yt-dlp necesita un runtime JS (deno/node) para resolver los desafíos de YouTube."""
+    for name in ("deno", "node"):
+        path = shutil.which(name)
+        if path:
+            return ["--js-runtimes", f"{name}:{path}"]
+    deno = ensure_deno()
+    if deno:
+        return ["--js-runtimes", f"deno:{deno}"]
+    return []
+
+
 async def download_audio(url: str, outdir: Path) -> Path:
     """Descarga el audio de `url` con yt-dlp dentro de outdir."""
     import asyncio
 
     cookies = cookies_file(outdir)
     extra = ["--cookies", cookies] if cookies else []
+    if YT_EXTRACTOR_ARGS:
+        extra += ["--extractor-args", YT_EXTRACTOR_ARGS]
     proc = await asyncio.create_subprocess_exec(
         "yt-dlp",
         "-x",
@@ -128,6 +170,7 @@ async def download_audio(url: str, outdir: Path) -> Path:
         "--audio-quality",
         "5",
         "--no-playlist",
+        *(await run_in_threadpool(js_runtime_args)),
         *extra,
         "-o",
         str(outdir / "%(id)s.%(ext)s"),
