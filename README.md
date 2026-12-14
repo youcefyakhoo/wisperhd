@@ -7,8 +7,15 @@ Servicio de transcripción (faster-whisper) listo para Render, compatible con el
 - `GET /` — health + modelo cargado.
 - `POST /api/transcribe`:
   - multipart `audio_file=<archivo>` (compatible con `pipeline-transcribe.mjs`), **o**
-  - form `url=<video/x>` (flujo con yt-dlp + ffmpeg).
+  - form `url=<video/x>` (flujo con yt-dlp + ffmpeg; el audio largo se parte en trozos y se unen las transcripciones).
   - Respuesta JSON: `{"text": "..."}`.
+- `POST /api/download` — form `url=<video/x>`: descarga el audio con yt-dlp y lo devuelve como mp3.
+- `POST /api/split`:
+  - form `url=<video/x>` **o** multipart `audio_file=<archivo>`.
+  - Descarga (si hace falta) y parte el audio en trozos de `CHUNK_SECONDS` (default 600 s).
+  - Respuesta JSON: `{"jobId": "...", "chunks": N}`.
+- `GET /api/chunk/<jobId>/<index>` — devuelve un trozo de audio.
+- `DELETE /api/job/<jobId>` — borra los archivos del job (también expiran a los `JOB_TTL_SECONDS`, default 1 h).
 
 ## Deploy en Render
 
