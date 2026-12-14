@@ -15,6 +15,9 @@ MODEL_NAME = os.environ.get("WHISPER_MODEL", "base")
 DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")
 COMPUTE = os.environ.get("WHISPER_COMPUTE", "int8")
 THREADS = int(os.environ.get("WHISPER_THREADS", "4"))
+# beam_size: 5 es más preciso pero 2-3x más lento en CPU. Greedy (1) es el mejor
+# compromiso en el plan Free.
+BEAM = int(os.environ.get("WHISPER_BEAM", "1"))
 MAX_AUDIO_MB = int(os.environ.get("MAX_AUDIO_MB", "100"))
 # Contenido de un cookies.txt (formato Netscape) o ruta a un archivo de cookies.
 # YouTube suele bloquear IPs de datacenter: con cookies de una sesión logueada funciona.
@@ -50,7 +53,12 @@ def load_model():
 
 
 def transcribe(path: Path) -> str:
-    segments, _info = model.transcribe(str(path), beam_size=5, vad_filter=True)
+    segments, _info = model.transcribe(
+        str(path),
+        beam_size=BEAM,
+        vad_filter=True,
+        condition_on_previous_text=False,
+    )
     return "".join(seg.text for seg in segments).strip()
 
 
