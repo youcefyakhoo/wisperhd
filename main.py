@@ -32,6 +32,7 @@ JOB_TTL_SECONDS = int(os.environ.get("JOB_TTL_SECONDS", "3600"))
 
 model = None
 JOBS = {}
+STARTED_AT = time.time()
 
 app = FastAPI(title="whisper-webservice", version="1.2.0")
 app.add_middleware(
@@ -214,6 +215,7 @@ def health():
         "compute": COMPUTE,
         "chunkSeconds": CHUNK_SECONDS,
         "jobs": len(JOBS),
+        "uptimeSeconds": int(time.time() - STARTED_AT),
     }
 
 
