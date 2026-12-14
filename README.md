@@ -17,6 +17,12 @@ Servicio de transcripción (faster-whisper) listo para Render, compatible con el
 - `GET /api/chunk/<jobId>/<index>` — devuelve un trozo de audio.
 - `DELETE /api/job/<jobId>` — borra los archivos del job (también expiran a los `JOB_TTL_SECONDS`, default 1 h).
 
+## Cookies de YouTube
+
+Si `yt-dlp` falla con `403`/`429` ("Too Many Requests", "PO Token"), YouTube está bloqueando la IP del servidor.
+Exportá las cookies de una sesión logueada (extensión tipo "Get cookies.txt LOCALLY") y cargalas en Render
+como variable de entorno `YT_COOKIES` con el contenido completo del `cookies.txt`.
+
 ## Deploy en Render
 
 El Blueprint (`render.yaml`) usa el runtime nativo **Python 3** y declara explícitamente:

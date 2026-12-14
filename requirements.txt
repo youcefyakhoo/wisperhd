@@ -5,4 +5,4 @@ python-multipart==0.0.9
 # accepts av>=11, so these versions also work on Render's Python 3.14 runtime.
 av==15.1.0
 faster-whisper==1.2.1
-yt-dlp==2024.12.13
+yt-dlp

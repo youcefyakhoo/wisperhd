@@ -16,6 +16,9 @@ DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")
 COMPUTE = os.environ.get("WHISPER_COMPUTE", "int8")
 THREADS = int(os.environ.get("WHISPER_THREADS", "4"))
 MAX_AUDIO_MB = int(os.environ.get("MAX_AUDIO_MB", "100"))
+# Contenido de un cookies.txt (formato Netscape) o ruta a un archivo de cookies.
+# YouTube suele bloquear IPs de datacenter: con cookies de una sesión logueada funciona.
+YT_COOKIES = os.environ.get("YT_COOKIES", "")
 # Duración de cada trozo de audio. Videos largos se parten para no transcribir
 # todo de una sola vez (memoria y tiempos del plan Free).
 CHUNK_SECONDS = int(os.environ.get("CHUNK_SECONDS", "600"))
@@ -100,10 +103,23 @@ def transcribe_audio_bytes(data: bytes, suffix: str) -> str:
         return transcribe_long(src, tmpdir / "chunks")
 
 
+def cookies_file(outdir: Path):
+    """Escribe/ubica el cookies.txt de YT_COOKIES. Devuelve None si no hay."""
+    if not YT_COOKIES:
+        return None
+    if Path(YT_COOKIES).is_file():
+        return YT_COOKIES
+    path = outdir / "cookies.txt"
+    path.write_text(YT_COOKIES, encoding="utf-8")
+    return str(path)
+
+
 async def download_audio(url: str, outdir: Path) -> Path:
     """Descarga el audio de `url` con yt-dlp dentro de outdir."""
     import asyncio
 
+    cookies = cookies_file(outdir)
+    extra = ["--cookies", cookies] if cookies else []
     proc = await asyncio.create_subprocess_exec(
         "yt-dlp",
         "-x",
@@ -111,6 +127,8 @@ async def download_audio(url: str, outdir: Path) -> Path:
         "mp3",
         "--audio-quality",
         "5",
+        "--no-playlist",
+        *extra,
         "-o",
         str(outdir / "%(id)s.%(ext)s"),
         url,
